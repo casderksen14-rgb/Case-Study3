@@ -1,12 +1,182 @@
+<?php
+$labels = [
+    'voornaam' => 'Voornaam',
+    'achternaam' => 'Achternaam',
+    'startdatum' => 'Startdatum',
+    'functie' => 'Functie',
+];
+$functies = ['HR medewerker', 'IT medewerker', 'Financieel medewerker'];
+$gegevens = array_fill_keys(array_keys($labels), '');
+$fouten = [];
+$ingediend = $_SERVER['REQUEST_METHOD'] === 'POST';
+
+function tekst(string $waarde): string
+{
+    return htmlspecialchars($waarde, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+if ($ingediend) {
+    foreach ($labels as $veld => $label) {
+        $invoer = $_POST[$veld] ?? '';
+        $gegevens[$veld] = is_string($invoer) ? trim($invoer) : '';
+    }
+
+    foreach (['voornaam', 'achternaam'] as $veld) {
+        if ($gegevens[$veld] === '') {
+            $fouten[$veld] = "Vul de $veld in.";
+        }
+    }
+
+    $datum = $gegevens['startdatum'];
+    if ($datum === '') {
+        $fouten['startdatum'] = 'Selecteer een startdatum.';
+    } elseif (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $datum, $delen)
+        || !checkdate((int) $delen[2], (int) $delen[3], (int) $delen[1])) {
+        $fouten['startdatum'] = 'Vul een geldige startdatum in.';
+    }
+
+    if (!in_array($gegevens['functie'], $functies, true)) {
+        $fouten['functie'] = 'Selecteer een functie uit de lijst.';
+    }
+}
+
+$geldig = $ingediend && $fouten === [];
+$eersteFout = array_key_first($fouten);
+?>
 <!doctype html>
 <html lang="nl">
 <head>
     <meta charset="utf-8">
-    <title>HR-portaal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nieuwe medewerker aanmelden | HR-portaal</title>
+    <style>
+* { box-sizing:border-box }
+body { margin:0; background:#f5f6f9; color:#192f52; font:14px/1.5 "Segoe UI",Arial,sans-serif }
+aside { position:fixed; inset:0 auto 0 0; width:17.25%; border-right:1px solid #dfe5ee; background:white; padding:26px 10px; display:flex; flex-direction:column }
+.brand { margin-left:12px; font-size:22px; font-weight:750; line-height:1.2 }
+.brand small, .navtitle { display:block; color:#586d89; font-weight:600; font-size:10px; letter-spacing:2px }
+.navtitle { margin:50px 12px 12px }
+nav a, nav span { display:flex; align-items:center; gap:10px; color:#485d79; padding:12px; text-decoration:none }
+nav a { color:#205bd5; font-weight:600; background:#ebf2ff; border-radius:6px; position:relative }
+nav a::before { content:""; position:absolute; left:0; top:25%; height:50%; width:3px; background:#2563eb }
+nav b { font-size:20px }
+aside footer { margin:auto 12px 4px; font-size:12px; color:#586d89 }
+main { margin-left:17.25%; padding:3vh 4.8vw 32px }
+.top { display:flex; justify-content:space-between; color:#556984; font-size:12px; margin-bottom:6vh }
+h1 { margin:0; font-size:clamp(24px,2.45vw,36px); line-height:1.25 }
+.intro { color:#546781; margin:9px 0 22px }
+article { width:min(100%,59vw,840px); border:1px solid #d9e0eb; border-radius:10px; padding:clamp(20px,2.4vw,36px); background:white }
+.note,.hulp { color:#556984; font-size:13px }
+.note { margin:0 0 22px }
+fieldset { margin:0 0 22px; padding:0 0 22px; border:0; border-bottom:1px solid #dfe5ee; min-width:0 }
+legend { font-size:18px; font-weight:700; margin-bottom:18px; padding:0 }
+.namen { display:grid; grid-template-columns:1fr 1fr; gap:22px }
+label,dt { display:block; font-weight:600; margin-bottom:6px }
+input,select { width:100%; height:44px; border:1px solid #adbbcf; border-radius:6px; padding:0 12px; font:inherit; color:#192f52; background:white }
+input::placeholder,select:has(option[value=""]:checked) { color:#596d87 }
+.datum { margin-top:18px }
+input[type=date] { width:calc(50% - 11px) }
+.hulp { margin:6px 0 0 }
+.acties { display:flex; gap:10px }
+button,.acties a { display:inline-block; padding:11px 18px; border-radius:6px; font:600 14px/20px "Segoe UI",sans-serif; cursor:pointer }
+button { background:#205bd5; color:white; border:1px solid #205bd5 }
+.acties a { color:#263a58; border:1px solid #d7dfeb; text-decoration:none }
+.fout { color:#a1222f; margin:4px 0 }
+[aria-invalid=true] { border-color:#a1222f }
+:focus-visible { outline:3px solid #4c82df; outline-offset:2px }
+dd { margin:0 0 12px }
+@media(max-width:720px) {
+aside { position:static; width:100%; padding:12px 16px; gap:12px }
+.brand { margin:0 }
+nav { display:flex; flex-wrap:wrap }
+.navtitle,aside footer { display:none }
+main { margin:0; padding:18px 16px }
+.top { margin-bottom:24px; gap:12px }
+article,input[type=date] { width:100% }
+.namen { grid-template-columns:1fr; gap:16px }
+}
+</style>
 </head>
 <body>
-    <h1>HR-portaal van Innovative Solutions</h1>
-    <p>PHP werkt op K3s.</p>
-    <p>PHP-versie: <?= PHP_VERSION ?></p>
+<aside>
+<div class="brand">Innovatech<small>SOLUTIONS</small></div>
+<p class="navtitle">HR-PORTAAL</p>
+<nav aria-label="Hoofdnavigatie"><span title="Overzicht volgt zodra aanvragen worden opgeslagen"><b aria-hidden="true">&#9636;</b>Aanvragen</span><a href="./" aria-current="page"><b aria-hidden="true">+</b>Nieuwe medewerker aanmelden</a></nav>
+<footer>Innovatech Solutions<br>Intern HR-portaal</footer>
+</aside>
+<main>
+<div class="top"><span>HR-portaal &nbsp;/&nbsp; Aanvragen &nbsp;/&nbsp; Nieuwe medewerker</span><span>Interne omgeving</span></div>
+<h1>Nieuwe medewerker aanmelden</h1>
+<p class="intro">Vul de gegevens van de nieuwe collega in om de aanvraag te controleren.</p>
+<article>
+<?php if ($geldig): ?>
+    <h2>Gegevens gecontroleerd</h2>
+    <p>Alle velden zijn geldig. De aanvraag is nog niet opgeslagen.</p>
+    <dl>
+        <?php foreach ($labels as $veld => $label): ?>
+            <dt><?= tekst($label) ?></dt>
+            <dd><?= tekst($gegevens[$veld]) ?></dd>
+        <?php endforeach; ?>
+    </dl>
+    <a href="./">Terug naar het formulier</a>
+<?php else: ?>
+    <p class="note">Alle velden zijn verplicht.</p>
+
+    <form method="post" novalidate>
+        <fieldset>
+            <legend>1. Persoonsgegevens</legend>
+            <div class="namen">
+                <?php foreach (['voornaam', 'achternaam'] as $veld): ?>
+                    <div>
+                        <label for="<?= $veld ?>"><?= tekst($labels[$veld]) ?></label>
+                        <input id="<?= $veld ?>" name="<?= $veld ?>" placeholder="<?= $veld === 'voornaam' ? 'Bijv. Sophie' : 'Bijv. de Vries' ?>" required
+                               value="<?= tekst($gegevens[$veld]) ?>"
+                               <?= isset($fouten[$veld]) ? 'aria-invalid="true" aria-describedby="fout-' . $veld . '"' : '' ?>
+                               <?= $eersteFout === $veld ? 'autofocus' : '' ?>>
+                        <?php if (isset($fouten[$veld])): ?>
+                            <p class="fout" id="fout-<?= $veld ?>"><?= tekst($fouten[$veld]) ?></p>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+
+            <label class="datum" for="startdatum">Startdatum</label>
+            <input type="date" id="startdatum" name="startdatum" required
+                   value="<?= tekst($gegevens['startdatum']) ?>"
+                   <?= isset($fouten['startdatum']) ? 'aria-invalid="true" aria-describedby="fout-datum"' : '' ?>
+                   <?= $eersteFout === 'startdatum' ? 'autofocus' : '' ?>>
+            <?php if (isset($fouten['startdatum'])): ?>
+                <p class="fout" id="fout-datum"><?= tekst($fouten['startdatum']) ?></p>
+            <?php endif; ?>
+        </fieldset>
+
+        <fieldset>
+            <legend>2. Functie en toegang</legend>
+            <label for="functie">Functie</label>
+            <select id="functie" name="functie" required
+                    aria-describedby="functie-hulp<?= isset($fouten['functie']) ? ' fout-functie' : '' ?>"
+                    <?= isset($fouten['functie']) ? 'aria-invalid="true"' : '' ?>
+                    <?= $eersteFout === 'functie' ? 'autofocus' : '' ?>>
+                <option value="">Selecteer een functie</option>
+                <?php foreach ($functies as $functie): ?>
+                    <option value="<?= tekst($functie) ?>" <?= $gegevens['functie'] === $functie ? 'selected' : '' ?>>
+                        <?= tekst($functie) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <?php if (isset($fouten['functie'])): ?>
+                <p class="fout" id="fout-functie"><?= tekst($fouten['functie']) ?></p>
+            <?php endif; ?>
+            <p class="hulp" id="functie-hulp">De functie bepaalt welke applicaties en toegangsrechten de medewerker krijgt.</p>
+        </fieldset>
+
+        <div class="acties">
+            <button type="submit">Aanvraag indienen</button>
+            <a href="./">Annuleren</a>
+        </div>
+    </form>
+<?php endif; ?>
+</article>
+</main>
 </body>
 </html>
