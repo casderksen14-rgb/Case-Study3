@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hr-portaal
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hr-portaal
+  template:
+    metadata:
+      labels:
+        app: hr-portaal
+    spec:
+      containers:
+        - name: php
+          image: php:8.4-apache
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: testpagina
+              mountPath: /var/www/html
+              readOnly: true
+      volumes:
+        - name: testpagina
+          configMap:
+            name: hr-testpagina
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hr-portaal
+spec:
+  type: ClusterIP
+  selector:
+    app: hr-portaal
+  ports:
+    - port: 80
+      targetPort: 80
