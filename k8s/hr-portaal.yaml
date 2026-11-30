@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: php
-          image: php:8.4-apache
+          image: docker.io/library/hr-portaal-php:2.3
           ports:
             - containerPort: 80
           volumeMounts:
@@ -37,3 +37,4 @@ spec:
   ports:
     - port: 80
       targetPort: 80
+
