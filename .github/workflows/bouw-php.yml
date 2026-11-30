@@ -18,17 +18,17 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Bouw PHP-image
-        run: docker build -t hr-portaal-php:2.3 ./app
+        run: docker build -t hr-portaal-php:2.6 ./app
 
       - name: Controleer MySQL-driver
-        run: docker run --rm hr-portaal-php:2.3 php --ri pdo_mysql
+        run: docker run --rm hr-portaal-php:2.6 php --ri pdo_mysql
 
       - name: Exporteer image voor K3s
-        run: docker save hr-portaal-php:2.3 | gzip > hr-portaal-php.tar.gz
+        run: docker save hr-portaal-php:2.6 | gzip > hr-portaal-php-2.6.tar.gz
 
       - name: Maak image downloadbaar
         uses: actions/upload-artifact@v4
         with:
           name: hr-portaal-php
-          path: hr-portaal-php.tar.gz
+          path: hr-portaal-php-2.6.tar.gz
           compression-level: 0

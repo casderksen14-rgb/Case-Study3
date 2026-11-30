@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once __DIR__ . '/auth.php';
+vereisHr();
 $_SESSION['formulier'] ??= bin2hex(random_bytes(24));
 $melding = '';
 $bevestiging = $_SESSION['bevestiging'] ?? null;

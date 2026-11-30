@@ -14,7 +14,10 @@ spec:
     spec:
       containers:
         - name: php
-          image: docker.io/library/hr-portaal-php:2.3
+          image: docker.io/library/hr-portaal-php:2.6
+          envFrom:
+            - configMapRef:
+                name: cognito-instellingen
           env:
             - name: DB_PASSWORD
               valueFrom:
@@ -30,7 +33,7 @@ spec:
       volumes:
         - name: testpagina
           configMap:
-            name: hr-testpagina
+            name: hr-portaal-login
 ---
 apiVersion: v1
 kind: Service
