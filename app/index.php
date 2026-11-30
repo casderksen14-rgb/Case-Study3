@@ -178,7 +178,7 @@ th { color:#425873; background:#f5f7fb }
 <footer>Innovatech Solutions<br>Intern HR-portaal</footer>
 </aside>
 <main>
-<div class="top"><span>HR-portaal &nbsp;/&nbsp; Aanvragen<?= $overzicht ? '' : ' &nbsp;/&nbsp; Nieuwe medewerker' ?></span><span>Interne omgeving</span></div>
+<div class="top"><span>HR-portaal &nbsp;/&nbsp; Aanvragen<?= $overzicht ? '' : ' &nbsp;/&nbsp; Nieuwe medewerker' ?></span><?php accountMenu(); ?></div>
 <h1><?= $overzicht ? 'Eerdere aanvragen' : 'Nieuwe medewerker aanmelden' ?></h1>
 <?php if (!$overzicht): ?><p class="intro">Vul de gegevens van de nieuwe collega in om de aanvraag in te dienen.</p><?php endif; ?>
 <article class="<?= $overzicht ? 'overzicht' : '' ?>">

@@ -30,6 +30,8 @@ try {
         throw new RuntimeException('Ongeldig ID-token');
     }
     session_regenerate_id(true);
+    $_SESSION['gebruiker'] = $claims->{'cognito:username'} ?? $claims->sub;
+    $_SESSION['uitlogtoken'] = willekeurig();
     $_SESSION['vervalt'] = min($claims->exp, time() + 3600);
     $_SESSION['hr'] = in_array('HR', $claims->{'cognito:groups'} ?? [], true);
     header('Location: ' . BASIS . ($login['overzicht'] ? '?pagina=aanvragen' : ''), true, 303);

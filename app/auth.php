@@ -13,15 +13,28 @@ function willekeurig(): string
     return bin2hex(random_bytes(32));
 }
 
+function accountMenu(): void
+{
+    ?>
+    <form method="post" action="./logout.php" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0">
+        <span>Ingelogd als <strong><?= htmlspecialchars($_SESSION['gebruiker'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></span>
+        <input type="hidden" name="token" value="<?= $_SESSION['uitlogtoken'] ?>">
+        <button type="submit">Uitloggen</button>
+    </form>
+    <?php
+}
+
 function vereisHr(): void
 {
     startSessie();
-    if (($_SESSION['vervalt'] ?? 0) > time()) {
+    if (($_SESSION['vervalt'] ?? 0) > time() && isset($_SESSION['gebruiker'], $_SESSION['uitlogtoken'])) {
         if (($_SESSION['hr'] ?? false) === true) {
             return;
         }
         http_response_code(403);
-        exit('Toegang geweigerd. Voor dit portaal is de HR-rol vereist.');
+        echo '<!doctype html><html lang="nl"><meta charset="utf-8"><title>Toegang geweigerd</title><main style="font:16px system-ui;padding:24px"><header style="display:flex;justify-content:flex-end">';
+        accountMenu();
+        exit('</header><h1>Toegang geweigerd</h1><p>Voor dit portaal is de HR-rol vereist.</p></main></html>');
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
         http_response_code(401);
