@@ -1,0 +1,34 @@
+name: Bouw PHP met MySQL
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - app/Dockerfile
+      - .github/workflows/bouw-php.yml
+
+permissions:
+  contents: read
+
+jobs:
+  bouwen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bouw PHP-image
+        run: docker build -t hr-portaal-php:2.3 ./app
+
+      - name: Controleer MySQL-driver
+        run: docker run --rm hr-portaal-php:2.3 php --ri pdo_mysql
+
+      - name: Exporteer image voor K3s
+        run: docker save hr-portaal-php:2.3 | gzip > hr-portaal-php.tar.gz
+
+      - name: Maak image downloadbaar
+        uses: actions/upload-artifact@v4
+        with:
+          name: hr-portaal-php
+          path: hr-portaal-php.tar.gz
+          compression-level: 0
