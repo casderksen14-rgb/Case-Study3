@@ -1,4 +1,8 @@
 <?php
+session_start();
+$_SESSION['formulier'] ??= bin2hex(random_bytes(24));
+$melding = '';
+$bevestiging = $_SESSION['bevestiging'] ?? null;
 $labels = [
     'voornaam' => 'Voornaam',
     'achternaam' => 'Achternaam',
@@ -40,7 +44,47 @@ if ($ingediend) {
     }
 }
 
-$geldig = $ingediend && $fouten === [];
+if ($ingediend) {
+    $token = $_POST['formulier'] ?? '';
+    if (is_string($token) && $bevestiging && hash_equals($bevestiging['token'], $token)) {
+        header('Location: ./?ingediend=1', true, 303);
+        exit;
+    }
+    if (!is_string($token) || !hash_equals($_SESSION['formulier'], $token)) {
+        $melding = 'Het formulier is verlopen. Controleer de gegevens en dien opnieuw in.';
+    }
+    foreach (['voornaam', 'achternaam'] as $veld) {
+        if (preg_match('/^.{101}/us', $gegevens[$veld])) {
+            $fouten[$veld] = 'Gebruik maximaal 100 tekens.';
+        }
+    }
+    if ($melding === '' && $fouten === []) {
+        try {
+            $db = new PDO('mysql:host=mysql;dbname=hr_portaal;charset=utf8mb4', 'hr_app', getenv('DB_PASSWORD'), [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_EMULATE_PREPARES => false,
+            ]);
+            $sql = 'INSERT INTO aanvragen (voornaam, achternaam, startdatum, functie)
+                    VALUES (:voornaam, :achternaam, :startdatum, :functie)';
+            $db->prepare($sql)->execute($gegevens);
+            $_SESSION['bevestiging'] = [
+                'nummer' => sprintf('HR-%s-%03d', gmdate('Y'), $db->lastInsertId()),
+                'gegevens' => $gegevens,
+                'token' => $token,
+            ];
+            unset($_SESSION['formulier']);
+            header('Location: ./?ingediend=1', true, 303);
+            exit;
+        } catch (PDOException $e) {
+            error_log('Opslaan HR-aanvraag mislukt. SQLSTATE: ' . $e->getCode());
+            $melding = 'Opslaan is mislukt. Probeer het opnieuw.';
+        }
+    }
+}
+$geldig = !$ingediend && isset($_GET['ingediend']) && $bevestiging !== null;
+if ($geldig) {
+    $gegevens = $bevestiging['gegevens'];
+}
 $eersteFout = array_key_first($fouten);
 ?>
 <!doctype html>
@@ -107,11 +151,11 @@ article,input[type=date] { width:100% }
 <main>
 <div class="top"><span>HR-portaal &nbsp;/&nbsp; Aanvragen &nbsp;/&nbsp; Nieuwe medewerker</span><span>Interne omgeving</span></div>
 <h1>Nieuwe medewerker aanmelden</h1>
-<p class="intro">Vul de gegevens van de nieuwe collega in om de aanvraag te controleren.</p>
+<p class="intro">Vul de gegevens van de nieuwe collega in om de aanvraag in te dienen.</p>
 <article>
 <?php if ($geldig): ?>
-    <h2>Gegevens gecontroleerd</h2>
-    <p>Alle velden zijn geldig. De aanvraag is nog niet opgeslagen.</p>
+    <h2>Aanvraag ingediend</h2>
+    <p>Aanvraagnummer <strong><?= tekst($bevestiging['nummer']) ?></strong> &middot; Status: Aangevraagd</p>
     <dl>
         <?php foreach ($labels as $veld => $label): ?>
             <dt><?= tekst($label) ?></dt>
@@ -122,7 +166,9 @@ article,input[type=date] { width:100% }
 <?php else: ?>
     <p class="note">Alle velden zijn verplicht.</p>
 
+    <?php if ($melding !== ''): ?><p class="fout" role="alert"><?= tekst($melding) ?></p><?php endif; ?>
     <form method="post" novalidate>
+        <input type="hidden" name="formulier" value="<?= tekst($_SESSION['formulier']) ?>">
         <fieldset>
             <legend>1. Persoonsgegevens</legend>
             <div class="namen">
