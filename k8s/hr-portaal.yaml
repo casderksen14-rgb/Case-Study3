@@ -15,6 +15,12 @@ spec:
       containers:
         - name: php
           image: docker.io/library/hr-portaal-php:2.3
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-app
+                  key: wachtwoord
           ports:
             - containerPort: 80
           volumeMounts:
@@ -37,4 +43,3 @@ spec:
   ports:
     - port: 80
       targetPort: 80
-
