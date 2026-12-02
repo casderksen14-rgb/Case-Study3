@@ -9,3 +9,5 @@ tfplan
 .env.*
 *.pem
 *.key
+
+/terraform/tfplan*

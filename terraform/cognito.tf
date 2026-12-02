@@ -27,8 +27,8 @@ resource "aws_cognito_user_pool_client" "portaal" {
   allowed_oauth_flows_user_pool_client = true
   allowed_oauth_flows                  = ["code"]
   allowed_oauth_scopes                 = ["openid"]
-  callback_urls                        = ["http://localhost:8090/callback.php"]
-  logout_urls                          = ["http://localhost:8090/"]
+  callback_urls                        = ["http://localhost:8090/callback.php", "https://portaal.hr.internal/callback.php"]
+  logout_urls                          = ["http://localhost:8090/", "https://portaal.hr.internal/"]
   prevent_user_existence_errors        = "ENABLED"
 }
 

@@ -1,6 +1,6 @@
 <?php
-const CALLBACK = 'http://localhost:8090/callback.php';
-const BASIS = 'http://localhost:8090/';
+const CALLBACK = 'https://portaal.hr.internal/callback.php';
+const BASIS = 'https://portaal.hr.internal/';
 
 function startSessie(): void
 {
@@ -40,7 +40,7 @@ function vereisHr(): void
         http_response_code(401);
         exit('Log opnieuw in om een aanvraag in te dienen.');
     }
-    if (($_SERVER['HTTP_HOST'] ?? '') !== 'localhost:8090') {
+    if (($_SERVER['HTTP_HOST'] ?? '') !== 'portaal.hr.internal') {
         header('Location: ' . BASIS);
         exit;
     }

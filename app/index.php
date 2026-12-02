@@ -7,6 +7,7 @@ $bevestiging = $_SESSION['bevestiging'] ?? null;
 $labels = [
     'voornaam' => 'Voornaam',
     'achternaam' => 'Achternaam',
+    'email' => 'E-mailadres',
     'startdatum' => 'Startdatum',
     'functie' => 'Functie',
 ];
@@ -32,6 +33,9 @@ if ($ingediend) {
         }
     }
 
+    if (strlen($gegevens['email']) > 254 || !filter_var($gegevens['email'], FILTER_VALIDATE_EMAIL)) {
+        $fouten['email'] = 'Vul een geldig e-mailadres in voor de uitnodiging.';
+    }
     $datum = $gegevens['startdatum'];
     if ($datum === '') {
         $fouten['startdatum'] = 'Selecteer een startdatum.';
@@ -62,8 +66,8 @@ if ($ingediend) {
     if ($melding === '' && $fouten === []) {
         try {
             $db = database();
-            $sql = 'INSERT INTO aanvragen (voornaam, achternaam, startdatum, functie)
-                    VALUES (:voornaam, :achternaam, :startdatum, :functie)';
+            $sql = 'INSERT INTO aanvragen (voornaam, achternaam, email, startdatum, functie)
+                    VALUES (:voornaam, :achternaam, :email, :startdatum, :functie)';
             $db->prepare($sql)->execute($gegevens);
             $_SESSION['bevestiging'] = [
                 'nummer' => sprintf('HR-%s-%03d', gmdate('Y'), $db->lastInsertId()),
@@ -92,16 +96,36 @@ function database(): PDO
 }
 
 $overzicht = $_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['pagina'] ?? '') === 'aanvragen';
-if ($overzicht) {
+$afmelden = $_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['pagina'] ?? '') === 'afmelden';
+$lijst = $overzicht || $afmelden;
+$zoek = is_string($_GET['zoek'] ?? null) ? trim($_GET['zoek']) : '';
+if (strlen($zoek) > 200) {
+    $zoek = '';
+    $melding = 'Gebruik maximaal 200 tekens om op naam te zoeken.';
+}
+if ($lijst) {
     $utc = new DateTimeZone('UTC');
     $amsterdam = new DateTimeZone('Europe/Amsterdam');
     try {
         $db = database();
         $db->exec("SET time_zone = '+00:00'");
-        $aanvragen = $db->query(
-            'SELECT id, aangemaakt_op, YEAR(aangemaakt_op) AS jaar, voornaam, achternaam, functie, status, ec2_instance_id
-             FROM aanvragen ORDER BY aangemaakt_op DESC, id DESC'
-        )->fetchAll(PDO::FETCH_ASSOC);
+        $sql =
+            'SELECT id, aangemaakt_op, YEAR(aangemaakt_op) AS jaar, voornaam, achternaam, functie, status, ec2_instance_id,
+                    (SELECT o.status FROM offboarding o WHERE o.aanvraag_id=aanvragen.id) AS offboarding_status
+             FROM aanvragen';
+        $parameters = [];
+        if ($afmelden) {
+            $sql .= " WHERE functie='IT medewerker' AND status='Afgerond'
+                AND ec2_instance_id IS NOT NULL AND medewerker_cognito_sub IS NOT NULL";
+            if ($zoek !== '') {
+                $sql .= " AND LOCATE(:zoek, CONCAT_WS(' ', voornaam, achternaam)) > 0";
+                $parameters['zoek'] = $zoek;
+            }
+        }
+        $sql .= ' ORDER BY aangemaakt_op DESC, id DESC';
+        $query = $db->prepare($sql);
+        $query->execute($parameters);
+        $aanvragen = $query->fetchAll(PDO::FETCH_ASSOC);
     } catch (PDOException $e) {
         error_log('Aanvragen ophalen mislukt. SQLSTATE: ' . $e->getCode());
         $melding = 'Het ophalen van de aanvragen is mislukt. Probeer het opnieuw.';
@@ -114,7 +138,7 @@ $eersteFout = array_key_first($fouten);
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Nieuwe medewerker aanmelden | HR-portaal</title>
+    <title><?= $afmelden ? 'Medewerker afmelden' : ($overzicht ? 'Aanvragen' : 'Nieuwe medewerker aanmelden') ?> | HR-portaal</title>
     <style>
 * { box-sizing:border-box }
 body { margin:0; background:#f5f6f9; color:#192f52; font:14px/1.5 "Segoe UI",Arial,sans-serif }
@@ -173,16 +197,48 @@ th { color:#425873; background:#f5f7fb }
 <p class="navtitle">HR-PORTAAL</p>
 <nav aria-label="Hoofdnavigatie">
     <a href="?pagina=aanvragen" <?= $overzicht ? 'aria-current="page"' : '' ?>><b aria-hidden="true">&#9636;</b>Aanvragen</a>
-    <a href="./" <?= !$overzicht ? 'aria-current="page"' : '' ?>><b aria-hidden="true">+</b>Nieuwe medewerker aanmelden</a>
+    <a href="./" <?= !$lijst ? 'aria-current="page"' : '' ?>><b aria-hidden="true">+</b>Nieuwe medewerker aanmelden</a>
+    <a href="?pagina=afmelden" <?= $afmelden ? 'aria-current="page"' : '' ?>>Medewerker afmelden</a>
 </nav>
 <footer>Innovatech Solutions<br>Intern HR-portaal</footer>
 </aside>
 <main>
-<div class="top"><span>HR-portaal &nbsp;/&nbsp; Aanvragen<?= $overzicht ? '' : ' &nbsp;/&nbsp; Nieuwe medewerker' ?></span><?php accountMenu(); ?></div>
-<h1><?= $overzicht ? 'Eerdere aanvragen' : 'Nieuwe medewerker aanmelden' ?></h1>
-<?php if (!$overzicht): ?><p class="intro">Vul de gegevens van de nieuwe collega in om de aanvraag in te dienen.</p><?php endif; ?>
-<article class="<?= $overzicht ? 'overzicht' : '' ?>">
-<?php if ($overzicht): ?>
+<div class="top"><span>HR-portaal &nbsp;/&nbsp; <?= $afmelden ? 'Medewerker afmelden' : ($overzicht ? 'Aanvragen' : 'Nieuwe medewerker') ?></span><?php accountMenu(); ?></div>
+<h1><?= $afmelden ? 'Medewerker afmelden' : ($overzicht ? 'Eerdere aanvragen' : 'Nieuwe medewerker aanmelden') ?></h1>
+<?php if (!$lijst): ?><p class="intro">Vul de gegevens van de nieuwe collega in om de aanvraag in te dienen.</p><?php endif; ?>
+<article class="<?= $lijst ? 'overzicht' : '' ?>">
+<?php if ($afmelden): ?>
+    <form method="get" role="search">
+        <input type="hidden" name="pagina" value="afmelden">
+        <label for="zoek">Zoek op naam</label>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:24px">
+            <input id="zoek" name="zoek" type="search" maxlength="200" value="<?= tekst($zoek) ?>" placeholder="Voornaam of achternaam" style="width:min(100%,400px)">
+            <button type="submit">Zoeken</button>
+            <?php if ($zoek !== ''): ?><a href="?pagina=afmelden">Alle medewerkers</a><?php endif; ?>
+        </div>
+    </form>
+    <?php if ($melding !== ''): ?>
+        <p role="alert"><?= tekst($melding) ?></p>
+    <?php elseif (!$aanvragen): ?>
+        <p><?= $zoek !== '' ? 'Geen medewerkers gevonden voor deze naam.' : 'Er zijn nog geen medewerkers met een gekoppeld account en een afgeronde IT-werkplek.' ?></p>
+    <?php else: ?>
+        <table aria-label="Medewerkers afmelden">
+            <thead><tr><th>Medewerker</th><th>Functie</th><th>Aanvraagnummer</th><th>Status</th><th>Actie</th></tr></thead>
+            <tbody>
+            <?php foreach ($aanvragen as $rij): ?>
+                <?php $status = $rij['offboarding_status']; ?>
+                <tr>
+                    <td><?= tekst($rij['voornaam'] . ' ' . $rij['achternaam']) ?></td>
+                    <td><?= tekst($rij['functie']) ?></td>
+                    <td><?= sprintf('HR-%04d-%03d', $rij['jaar'], $rij['id']) ?></td>
+                    <td><?= tekst($status === 'Uit dienst' ? 'Afgerond' : ($status ?? 'Actief')) ?></td>
+                    <td><a href="offboarding.php?id=<?= (int) $rij['id'] ?>"><?= $status === null ? 'Medewerker afmelden' : 'Bekijk voortgang' ?></a></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+<?php elseif ($overzicht): ?>
     <?php if ($melding !== ''): ?>
         <p role="alert"><?= tekst($melding) ?></p>
     <?php elseif (!$aanvragen): ?>
@@ -236,6 +292,14 @@ th { color:#425873; background:#f5f7fb }
                     </div>
                 <?php endforeach; ?>
             </div>
+
+            <label for="email">E-mailadres voor de uitnodiging</label>
+            <input type="email" id="email" name="email" maxlength="254" required
+                   value="<?= tekst($gegevens['email']) ?>"
+                   <?= isset($fouten['email']) ? 'aria-invalid="true" aria-describedby="fout-email"' : '' ?>>
+            <?php if (isset($fouten['email'])): ?>
+                <p class="fout" id="fout-email"><?= tekst($fouten['email']) ?></p>
+            <?php endif; ?>
 
             <label class="datum" for="startdatum">Startdatum</label>
             <input type="date" id="startdatum" name="startdatum" required

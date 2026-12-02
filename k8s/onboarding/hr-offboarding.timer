@@ -1,0 +1,10 @@
+[Unit]
+Description=Controleer elke minuut op uitdiensttredingen
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

@@ -7,4 +7,4 @@ Wants=network-online.target
 Type=oneshot
 Environment=AWS_DEFAULT_REGION=eu-central-1 AWS_PAGER=
 EnvironmentFile=/etc/hr-onboarding.env
-ExecStart=/bin/bash /usr/local/lib/hr-onboarding/verwerk-it-aanvragen.sh
+ExecStart=/usr/bin/flock -w 120 /run/hr-medewerkers.lock /bin/bash /usr/local/lib/hr-onboarding/verwerk-it-aanvragen.sh

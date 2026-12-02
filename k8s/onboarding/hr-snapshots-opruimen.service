@@ -1,0 +1,9 @@
+[Unit]
+Description=Verwijder beheerde werkpleksnapshots ouder dan 90 dagen
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=AWS_DEFAULT_REGION=eu-central-1 AWS_PAGER=
+EnvironmentFile=/etc/hr-snapshots.env
+ExecStart=/usr/bin/flock -w 120 /run/hr-snapshots.lock /usr/bin/python3 /usr/local/lib/hr-onboarding/snapshots.py opruimen

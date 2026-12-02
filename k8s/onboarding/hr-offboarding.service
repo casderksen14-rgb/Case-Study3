@@ -1,0 +1,10 @@
+[Unit]
+Description=Verwerk uitdiensttredingen
+After=k3s.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=AWS_DEFAULT_REGION=eu-central-1 AWS_PAGER=
+EnvironmentFile=/etc/hr-onboarding.env
+ExecStart=/usr/bin/flock -w 120 /run/hr-medewerkers.lock /usr/bin/python3 /usr/local/lib/hr-onboarding/offboarding.py

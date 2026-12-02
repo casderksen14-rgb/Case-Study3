@@ -62,7 +62,7 @@ resource "aws_iam_role_policy" "portaal_onboarding" {
     Statement = [
       {
         Effect   = "Allow"
-        Action   = "ec2:DescribeInstances"
+        Action   = ["ec2:DescribeInstances", "ssm:DescribeInstanceInformation", "ssm:DescribeInstanceAssociationsStatus"]
         Resource = "*"
       },
       {
@@ -97,4 +97,13 @@ resource "aws_iam_role_policy" "portaal_onboarding" {
       }
     ]
   })
+}
+
+resource "aws_vpc_security_group_ingress_rule" "ssm_vanaf_portaal" {
+  security_group_id            = aws_security_group.ssm_endpoints.id
+  referenced_security_group_id = aws_security_group.portaal.id
+  description                  = "SSM-statuscontrole vanaf de portaalserver"
+  ip_protocol                  = "tcp"
+  from_port                    = 443
+  to_port                      = 443
 }
