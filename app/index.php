@@ -99,7 +99,7 @@ if ($overzicht) {
         $db = database();
         $db->exec("SET time_zone = '+00:00'");
         $aanvragen = $db->query(
-            'SELECT id, aangemaakt_op, YEAR(aangemaakt_op) AS jaar, voornaam, achternaam, functie, status
+            'SELECT id, aangemaakt_op, YEAR(aangemaakt_op) AS jaar, voornaam, achternaam, functie, status, ec2_instance_id
              FROM aanvragen ORDER BY aangemaakt_op DESC, id DESC'
         )->fetchAll(PDO::FETCH_ASSOC);
     } catch (PDOException $e) {
@@ -189,7 +189,7 @@ th { color:#425873; background:#f5f7fb }
         <p>Er zijn nog geen aanvragen.</p>
     <?php else: ?>
         <table aria-label="Ingediende aanvragen">
-            <thead><tr><th>Aanvraagnummer</th><th>Aangevraagd op</th><th>Medewerker</th><th>Functie</th><th>Status</th></tr></thead>
+            <thead><tr><th>Aanvraagnummer</th><th>Aangevraagd op</th><th>Medewerker</th><th>Functie</th><th>Status</th><th>EC2-instance-ID</th></tr></thead>
             <tbody>
             <?php foreach ($aanvragen as $rij): ?>
                 <tr>
@@ -198,6 +198,7 @@ th { color:#425873; background:#f5f7fb }
                     <td><?= tekst($rij['voornaam'] . ' ' . $rij['achternaam']) ?></td>
                     <td><?= tekst($rij['functie']) ?></td>
                     <td><?= tekst($rij['status']) ?></td>
+                    <td><?= tekst($rij['ec2_instance_id'] ?? 'Nog niet gekoppeld') ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
@@ -225,7 +226,7 @@ th { color:#425873; background:#f5f7fb }
                 <?php foreach (['voornaam', 'achternaam'] as $veld): ?>
                     <div>
                         <label for="<?= $veld ?>"><?= tekst($labels[$veld]) ?></label>
-                        <input id="<?= $veld ?>" name="<?= $veld ?>" placeholder="<?= $veld === 'voornaam' ? 'Bijv. Sophie' : 'Bijv. de Vries' ?>" required
+                        <input id="<?= $veld ?>" name="<?= $veld ?>" placeholder="<?= $veld === 'voornaam' ? 'Bijv. Cas' : 'Bijv. Derksen' ?>" required
                                value="<?= tekst($gegevens[$veld]) ?>"
                                <?= isset($fouten[$veld]) ? 'aria-invalid="true" aria-describedby="fout-' . $veld . '"' : '' ?>
                                <?= $eersteFout === $veld ? 'autofocus' : '' ?>>
