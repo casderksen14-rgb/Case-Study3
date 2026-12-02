@@ -14,6 +14,7 @@ resource "aws_instance" "portaal" {
   vpc_security_group_ids      = [aws_security_group.portaal.id]
   key_name                    = aws_key_pair.portaal.key_name
   associate_public_ip_address = true
+  iam_instance_profile        = aws_iam_instance_profile.portaal_onboarding.name
 
   root_block_device {
     volume_type = "gp3"
