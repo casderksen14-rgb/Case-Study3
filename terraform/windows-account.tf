@@ -13,7 +13,7 @@ resource "aws_iam_role_policy" "windows_account" {
         Effect    = "Allow"
         Action    = "ssm:SendCommand"
         Resource  = "arn:aws:ec2:eu-central-1:${data.aws_caller_identity.onboarding.account_id}:instance/*"
-        Condition = { StringEquals = { "ssm:resourceTag/Functie" = "IT" } }
+        Condition = { StringEquals = { "ssm:resourceTag/Functie" = ["IT", "Financien"] } }
       },
       {
         Effect   = "Allow"

@@ -13,7 +13,7 @@ resource "aws_iam_role_policy" "werkplek_snapshots_server" {
         Effect    = "Allow"
         Action    = "ec2:CreateSnapshots"
         Resource  = "arn:aws:ec2:eu-central-1:${data.aws_caller_identity.onboarding.account_id}:instance/*"
-        Condition = { StringEquals = { "ec2:ResourceTag/Functie" = ["IT", "HR"] } }
+        Condition = { StringEquals = { "ec2:ResourceTag/Functie" = ["IT", "HR", "Financien"] } }
       },
       {
         Effect = "Allow"

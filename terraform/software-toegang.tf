@@ -33,6 +33,14 @@ resource "aws_vpc_endpoint" "werkplek_s3" {
           "aws:PrincipalArn" = aws_iam_role.werkplek_ssm.arn
         }
       }
+      }, {
+      Effect    = "Allow"
+      Principal = "*"
+      Action    = "s3:GetObject"
+      Resource  = local.calc_object_arn
+      Condition = {
+        ArnEquals = { "aws:PrincipalArn" = aws_iam_role.werkplek_financien.arn }
+      }
     }]
   })
 

@@ -57,8 +57,8 @@ def process(row, pool):
     reservations = aws('ec2', 'describe-instances', '--instance-ids', instance)['Reservations']
     machine = reservations[0]['Instances'][0]
     tags = {tag['Key']: tag['Value'] for tag in machine.get('Tags', [])}
-    if tags.get('Aanvraagnummer') != number or tags.get('Functie') != 'IT':
-        raise RuntimeError('EC2-werkplek hoort niet bij deze IT-aanvraag')
+    if tags.get('Aanvraagnummer') != number or tags.get('Functie') not in ('IT', 'Financien'):
+        raise RuntimeError('EC2-werkplek hoort niet bij deze medewerkersaanvraag')
     save(employee_id, "status='In behandeling', fout=NULL")
     errors = []
     central_done = bool(row['cognito'])

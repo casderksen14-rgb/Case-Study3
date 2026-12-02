@@ -46,8 +46,8 @@ with (directory / "inrichting.lock").open("w") as lock:
     machines = aws("ec2", "describe-instances", "--instance-ids", instance)["Reservations"]
     machine = machines[0]["Instances"][0]
     tags = {tag["Key"]: tag["Value"] for tag in machine.get("Tags", [])}
-    if tags.get("Aanvraagnummer") != nummer or tags.get("Functie") != "IT":
-        raise SystemExit("Werkplek hoort niet bij deze IT-aanvraag")
+    if tags.get("Aanvraagnummer") != nummer or tags.get("Functie") not in ("IT", "Financien"):
+        raise SystemExit("Werkplek hoort niet bij deze medewerkersaanvraag")
     private_ip = machine["PrivateIpAddress"]
     target_ip = sql("SELECT p.parameter_value FROM guacamole_connection_parameter p "
                     "JOIN guacamole_connection c USING(connection_id) WHERE c.connection_name='" +

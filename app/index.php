@@ -115,7 +115,7 @@ if ($lijst) {
              FROM aanvragen';
         $parameters = [];
         if ($afmelden) {
-            $sql .= " WHERE functie='IT medewerker' AND status='Afgerond'
+            $sql .= " WHERE functie IN ('IT medewerker','Financieel medewerker') AND status='Afgerond'
                 AND ec2_instance_id IS NOT NULL AND medewerker_cognito_sub IS NOT NULL";
             if ($zoek !== '') {
                 $sql .= " AND LOCATE(:zoek, CONCAT_WS(' ', voornaam, achternaam)) > 0";
@@ -220,7 +220,7 @@ th { color:#425873; background:#f5f7fb }
     <?php if ($melding !== ''): ?>
         <p role="alert"><?= tekst($melding) ?></p>
     <?php elseif (!$aanvragen): ?>
-        <p><?= $zoek !== '' ? 'Geen medewerkers gevonden voor deze naam.' : 'Er zijn nog geen medewerkers met een gekoppeld account en een afgeronde IT-werkplek.' ?></p>
+        <p><?= $zoek !== '' ? 'Geen medewerkers gevonden voor deze naam.' : 'Er zijn nog geen medewerkers met een gekoppeld account en een afgeronde werkplek.' ?></p>
     <?php else: ?>
         <table aria-label="Medewerkers afmelden">
             <thead><tr><th>Medewerker</th><th>Functie</th><th>Aanvraagnummer</th><th>Status</th><th>Actie</th></tr></thead>

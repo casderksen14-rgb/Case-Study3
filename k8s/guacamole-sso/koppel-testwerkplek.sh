@@ -16,18 +16,19 @@ gegevens=$("${k[@]}" exec -i deployment/mysql -- sh -c '
     exec mysql --protocol=TCP -h 127.0.0.1 -u "$MYSQL_USER" "$MYSQL_DATABASE" --batch --skip-column-names
 ' <<SQL
 SET time_zone = '+00:00';
-SELECT medewerker_cognito_sub, ec2_instance_id FROM aanvragen
-WHERE id = $id AND YEAR(aangemaakt_op) = $jaar AND functie = 'IT medewerker' AND status = 'Afgerond';
+SELECT medewerker_cognito_sub, ec2_instance_id, CASE functie WHEN 'IT medewerker' THEN 'IT' ELSE 'Financien' END FROM aanvragen
+WHERE id = $id AND YEAR(aangemaakt_op) = $jaar AND functie IN ('IT medewerker','Financieel medewerker') AND status = 'Afgerond';
 SQL
 )
-IFS=$'\t' read -r sub instance <<< "$gegevens"
+IFS=$'\t' read -r sub instance rol <<< "$gegevens"
+[[ $rol == IT || $rol == Financien ]] || exit 1
 [[ $sub =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ &&
     $instance =~ ^i-([0-9a-f]{8}|[0-9a-f]{17})$ ]] || {
     echo 'Geen afgeronde IT-aanvraag met gekoppeld Cognito-account en EC2-werkplek gevonden.' >&2
     exit 1
 }
 ip=$(aws ec2 describe-instances --region eu-central-1 --instance-ids "$instance" \
-    --filters "Name=tag:Aanvraagnummer,Values=$nummer" "Name=tag:Functie,Values=IT" \
+    --filters "Name=tag:Aanvraagnummer,Values=$nummer" "Name=tag:Functie,Values=$rol" \
     --query 'Reservations[0].Instances[0].PrivateIpAddress' --output text)
 [[ $ip =~ ^10\.30\.20\.[0-9]{1,3}$ ]] || {
     echo 'EC2 gaf geen IP terug voor de gekoppelde werkplek in het werkpleksubnet.' >&2

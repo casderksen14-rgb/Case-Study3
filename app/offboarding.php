@@ -35,7 +35,7 @@ try {
         $ins = $db->prepare("INSERT INTO offboarding
             (aanvraag_id, instance_id, cognito_sub, aangevraagd_door)
             SELECT id, ec2_instance_id, medewerker_cognito_sub, ? FROM aanvragen
-            WHERE id=? AND functie='IT medewerker' AND status='Afgerond'
+            WHERE id=? AND functie IN ('IT medewerker','Financieel medewerker') AND status='Afgerond'
             AND ec2_instance_id IS NOT NULL AND medewerker_cognito_sub IS NOT NULL
             ON DUPLICATE KEY UPDATE aanvraag_id=VALUES(aanvraag_id)");
         $ins->execute([$actor, $id]);
@@ -47,7 +47,7 @@ try {
     http_response_code(503); exit('De gegevens kunnen nu niet worden opgehaald. Probeer het opnieuw.');
 }
 $nummer = sprintf('HR-%04d-%03d', $aanvraag['jaar'], $aanvraag['id']);
-$mogelijk = $aanvraag['status'] === 'Afgerond' && $aanvraag['functie'] === 'IT medewerker'
+$mogelijk = $aanvraag['status'] === 'Afgerond' && in_array($aanvraag['functie'], ['IT medewerker','Financieel medewerker'], true)
     && $aanvraag['ec2_instance_id'] && $aanvraag['medewerker_cognito_sub'];
 $zone = new DateTimeZone('Europe/Amsterdam');
 function lokaal(string $datum, DateTimeZone $zone): string {
@@ -81,6 +81,6 @@ function lokaal(string $datum, DateTimeZone $zone): string {
         <button type="submit">Uitdiensttreding aanvragen</button>
     </form>
 <?php else: ?>
-    <p>Uitdiensttreding is beschikbaar zodra de IT-werkplek en het medewerkersaccount zijn gekoppeld.</p>
+    <p>Uitdiensttreding is beschikbaar zodra de werkplek en het medewerkersaccount zijn gekoppeld.</p>
 <?php endif; ?>
 </body></html>

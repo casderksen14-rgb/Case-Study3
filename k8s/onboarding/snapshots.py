@@ -39,7 +39,7 @@ def create(now, dry_run=False):
         raise RuntimeError('Backup-VPC ontbreekt of is ongeldig')
     reservations = aws('describe-instances', Filters=[
         {'Name': 'vpc-id', 'Values': [vpc]},
-        {'Name': 'tag:Functie', 'Values': ['IT', 'HR']},
+        {'Name': 'tag:Functie', 'Values': ['IT', 'HR', 'Financien']},
         {'Name': 'instance-state-name', 'Values': ['running', 'stopped']},
     ])['Reservations']
     month = now.strftime('%Y-%m')

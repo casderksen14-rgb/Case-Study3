@@ -52,7 +52,7 @@ def main():
         raise SystemExit('Ongeldige medewerkerspool')
     row = query("SELECT JSON_OBJECT('voornaam',voornaam,'achternaam',achternaam,'email',email,"
                 "'naam',medewerker_gebruikersnaam) FROM aanvragen WHERE id=" + str(employee_id) +
-                " AND YEAR(aangemaakt_op)=" + year + " AND functie='IT medewerker' AND status='Afgerond';")
+                " AND YEAR(aangemaakt_op)=" + year + " AND functie IN ('IT medewerker','Financieel medewerker') AND status='Afgerond';")
     employee = json.loads(row)
     email = employee['email']
     if not email or '@' not in email or '\n' in email or '\r' in email:

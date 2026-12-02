@@ -14,7 +14,7 @@ resource "aws_iam_role_policy" "offboarding" {
         Action   = "ec2:StopInstances"
         Resource = "arn:aws:ec2:eu-central-1:${data.aws_caller_identity.onboarding.account_id}:instance/*"
         Condition = {
-          StringEquals = { "ec2:ResourceTag/Functie" = "IT" }
+          StringEquals = { "ec2:ResourceTag/Functie" = ["IT", "Financien"] }
           StringLike   = { "ec2:ResourceTag/Aanvraagnummer" = "HR-*" }
         }
       }
